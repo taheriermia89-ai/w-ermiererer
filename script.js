@@ -1,10 +1,17 @@
 
-const days = [
-  "شنبه", "یکشنبه", "دوشنبه",
-  "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"
+const STORAGE_KEY = "greenPlannerTasks";
+
+const DAYS = [
+  "شنبه",
+  "یکشنبه",
+  "دوشنبه",
+  "سه‌شنبه",
+  "چهارشنبه",
+  "پنجشنبه",
+  "جمعه"
 ];
 
-const categories = {
+const CATEGORIES = {
   study: "درس و مطالعه",
   work: "کار",
   sport: "ورزش",
@@ -12,31 +19,41 @@ const categories = {
   other: "سایر"
 };
 
-const storageKey = "greenPlannerTasks";
+// Date utilities
 
-let tasks = loadTasks();
-
-function localToday() {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  return d;
+function today() {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  return date;
 }
 
 function addDays(date, amount) {
-  const d = new Date(date);
-  d.setDate(d.getDate() + amount);
-  d.setHours(12, 0, 0, 0);
-  return d;
+  const result = new Date(date);
+  result.setDate(result.getDate() + amount);
+  result.setHours(12, 0, 0, 0);
+  return result;
+}
+
+function dateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
 function persianParts(date) {
-  const parts = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric"
-  }).formatToParts(date);
+  const parts = new Intl.DateTimeFormat(
+    "en-US-u-ca-persian-nu-latn",
+    {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric"
+    }
+  ).formatToParts(date);
 
-  const get = type => Number(parts.find(p => p.type === type).value);
+  const get = type =>
+    Number(parts.find(part => part.type === type).value);
 
   return {
     year: get("year"),
@@ -45,9 +62,8 @@ function persianParts(date) {
   };
 }
 
-// پیدا کردن دقیق ۳۰ آذر ۱۴۰۷
 function findEndDate() {
-  let date = localToday();
+  let date = new Date(START_DATE);
 
   for (let i = 0; i <= 800; i++) {
     const p = persianParts(date);
@@ -59,32 +75,7 @@ function findEndDate() {
     date = addDays(date, 1);
   }
 
-  // فقط برای شرایط غیرمنتظره در تقویم دستگاه
-  const fallback = new Date(localToday());
-  fallback.setFullYear(fallback.getFullYear() + 2);
-  return fallback;
-}
-
-const startDate = localToday();
-const endDate = findEndDate();
-
-let selectedDate = new Date(startDate);
-
-function getWeekStart(date) {
-  const d = new Date(date);
-  const offset = (d.getDay() + 1) % 7;
-  d.setDate(d.getDate() - offset);
-  d.setHours(12, 0, 0, 0);
-  return d;
-}
-
-let weekStart = getWeekStart(selectedDate);
-
-function dateKey(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  throw new Error("تاریخ پایان قابل محاسبه نیست.");
 }
 
 function formatDate(date, options = {}) {
@@ -96,29 +87,117 @@ function formatDate(date, options = {}) {
 
 function isInRange(date) {
   const key = dateKey(date);
-  return key >= dateKey(startDate) && key <= dateKey(endDate);
+
+  return key >= dateKey(START_DATE) &&
+         key <= dateKey(END_DATE);
 }
+
+function getWeekStart(date) {
+  const result = new Date(date);
+  const offset = (result.getDay() + 1) % 7;
+
+  result.setDate(result.getDate() - offset);
+  result.setHours(12, 0, 0, 0);
+
+  return result;
+}
+
+function getFirstValidDate(start) {
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(start, i);
+
+    if (isInRange(date)) return date;
+  }
+
+  return null;
+}
+
+function getLastValidDate(start) {
+  for (let i = 6; i >= 0; i--) {
+    const date = addDays(start, i);
+
+    if (isInRange(date)) return date;
+  }
+
+  return null;
+}
+
+function faNumber(number) {
+  return new Intl.NumberFormat("fa-IR").format(number);
+}
+
+// Date range
+
+const START_DATE = today();
+const END_DATE = findEndDate();
+
+let selectedDate = new Date(START_DATE);
+let weekStart = getWeekStart(selectedDate);
+let editingId = null;
+
+// Storage
 
 function loadTasks() {
   try {
-    const saved = localStorage.getItem(storageKey);
-    return saved ? JSON.parse(saved) : {};
-  } catch {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return {};
+
+    const parsed = JSON.parse(saved);
+
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+
+    // Compatibility with previous versions
+    for (const key of Object.keys(parsed)) {
+      if (!Array.isArray(parsed[key])) {
+        delete parsed[key];
+        continue;
+      }
+
+      parsed[key] = parsed[key].map(task => ({
+        id: task.id || (
+          Date.now().toString() +
+          Math.random().toString(16).slice(2)
+        ),
+        title: task.title || "",
+        startTime: task.startTime || task.time || "",
+        endTime: task.endTime || "",
+        description: task.description || "",
+        category: CATEGORIES[task.category] ? task.category : "other",
+        done: Boolean(task.done)
+      }));
+    }
+
+    return parsed;
+
+  } catch (error) {
+    console.error("Storage error:", error);
     return {};
   }
 }
 
+let tasks = loadTasks();
+
 function saveTasks() {
-  localStorage.setItem(storageKey, JSON.stringify(tasks));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  } catch (error) {
+    alert("ذخیره اطلاعات انجام نشد. فضای ذخیره‌سازی مرورگر را بررسی کن.");
+    console.error(error);
+  }
 }
 
 function getDayTasks(date) {
   return tasks[dateKey(date)] || [];
 }
 
+// Header
+
 function renderHeader() {
   document.getElementById("todayLabel").textContent =
-    "امروز: " + formatDate(startDate, {
+    "امروز: " +
+    formatDate(START_DATE, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -129,7 +208,8 @@ function renderHeader() {
     formatDate(weekStart, {
       day: "numeric",
       month: "short"
-    }) + " تا " +
+    }) +
+    " تا " +
     formatDate(addDays(weekStart, 6), {
       day: "numeric",
       month: "short"
@@ -137,17 +217,20 @@ function renderHeader() {
 
   document.getElementById("dateRange").textContent =
     "بازه برنامه‌ریزی: " +
-    formatDate(startDate, {
+    formatDate(START_DATE, {
       day: "numeric",
       month: "long",
       year: "numeric"
-    }) + " تا " +
-    formatDate(endDate, {
+    }) +
+    " تا " +
+    formatDate(END_DATE, {
       day: "numeric",
       month: "long",
       year: "numeric"
     });
 }
+
+// Weekly calendar
 
 function renderDays() {
   const container = document.getElementById("days");
@@ -165,14 +248,14 @@ function renderDays() {
       button.classList.add("active");
     }
 
-    if (key === dateKey(startDate)) {
+    if (key === dateKey(START_DATE)) {
       button.classList.add("today");
     }
 
     button.disabled = !valid;
 
     const name = document.createElement("span");
-    name.textContent = days[i];
+    name.textContent = DAYS[i];
 
     const number = document.createElement("strong");
     number.textContent = formatDate(date, {
@@ -181,30 +264,69 @@ function renderDays() {
 
     const count = document.createElement("small");
     count.textContent = valid
-      ? formatDate(new Date(2000, 0, getDayTasks(date).length), {
-          day: "numeric"
-        }) + " کار"
+      ? faNumber(getDayTasks(date).length) + " برنامه"
       : "خارج از بازه";
 
     button.append(name, number, count);
 
     button.addEventListener("click", () => {
       if (!valid) return;
+
       selectedDate = date;
+      cancelEditing();
       render();
     });
 
     container.appendChild(button);
   }
 
-  const previous = addDays(weekStart, -7);
-  const next = addDays(weekStart, 7);
+  const previousWeek = addDays(weekStart, -7);
+  const nextWeek = addDays(weekStart, 7);
 
   document.getElementById("prevWeek").disabled =
-    addDays(previous, 6) < startDate;
+    !getLastValidDate(previousWeek);
 
   document.getElementById("nextWeek").disabled =
-    next > endDate;
+    !getFirstValidDate(nextWeek);
+}
+
+// Task rendering
+
+function timeToMinutes(time) {
+  if (!time || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    return null;
+  }
+
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function getDuration(start, end) {
+  const startMinutes = timeToMinutes(start);
+  const endMinutes = timeToMinutes(end);
+
+  if (startMinutes === null || endMinutes === null) return "";
+
+  const difference = endMinutes - startMinutes;
+
+  if (difference <= 0) return "";
+
+  const hours = Math.floor(difference / 60);
+  const minutes = difference % 60;
+
+  if (hours && minutes) return `${faNumber(hours)} ساعت و ${faNumber(minutes)} دقیقه`;
+  if (hours) return `${faNumber(hours)} ساعت`;
+
+  return `${faNumber(minutes)} دقیقه`;
+}
+
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+
+  return element;
 }
 
 function renderTasks() {
@@ -214,28 +336,28 @@ function renderTasks() {
   const dayIndex = (selectedDate.getDay() + 1) % 7;
   const currentTasks = [...getDayTasks(selectedDate)];
 
-  currentTasks.sort((a, b) => a.time.localeCompare(b.time));
+  currentTasks.sort((a, b) =>
+    (a.startTime || "").localeCompare(b.startTime || "")
+  );
 
   document.getElementById("selectedDayTitle").textContent =
-    "برنامه‌های " + days[dayIndex] + " - " +
+    "برنامه‌های " + DAYS[dayIndex] + " - " +
     formatDate(selectedDate, {
       day: "numeric",
       month: "long"
     });
 
   document.getElementById("dayTaskCount").textContent =
-    currentTasks.length + " برنامه";
+    faNumber(currentTasks.length) + " برنامه";
 
   if (!currentTasks.length) {
-    const empty = document.createElement("div");
-    empty.className = "empty-state";
-
-    const icon = document.createElement("div");
-    icon.className = "empty-icon";
-    icon.textContent = "✦";
-
-    const message = document.createElement("p");
-    message.textContent = "برای این روز هنوز برنامه‌ای ثبت نکردی.";
+    const empty = createElement("div", "empty-state");
+    const icon = createElement("div", "empty-icon", "✦");
+    const message = createElement(
+      "p",
+      "",
+      "برای این روز هنوز برنامه‌ای ثبت نکردی."
+    );
 
     empty.append(icon, message);
     container.appendChild(empty);
@@ -243,60 +365,111 @@ function renderTasks() {
   }
 
   currentTasks.forEach(task => {
-    const item = document.createElement("div");
-    item.className = "task-item category-" + (task.category || "other");
+    const item = createElement(
+      "div",
+      "task-item category-" + (task.category || "other")
+    );
 
     if (task.done) item.classList.add("done");
+
+    // Completion checkbox
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.className = "task-check";
-    checkbox.checked = task.done;
-    checkbox.setAttribute("aria-label", "انجام شد");
+    checkbox.checked = Boolean(task.done);
+    checkbox.setAttribute("aria-label", "انجام برنامه");
 
     checkbox.addEventListener("change", () => {
-      updateTask(task.id, { done: checkbox.checked });
+      updateTask(task.id, {
+        done: checkbox.checked
+      });
     });
 
-    const info = document.createElement("div");
-    info.className = "task-info";
+    // Task information
 
-    const name = document.createElement("div");
-    name.className = "task-name";
-    name.textContent = task.title;
+    const info = createElement("div", "task-info");
 
-    const time = document.createElement("div");
-    time.className = "task-time";
-    time.textContent = task.time;
+    const name = createElement("div", "task-name", task.title);
 
-    const category = document.createElement("span");
-    category.className = "category-label";
-    category.textContent = categories[task.category] || "سایر";
+    const time = createElement(
+      "div",
+      "task-time",
+      task.startTime
+        ? task.startTime + " تا " + (task.endTime || "--:--")
+        : "ساعت ثبت نشده"
+    );
 
-    info.append(name, time, category);
+    info.append(name, time);
 
-    const actions = document.createElement("div");
-    actions.className = "task-actions";
+    if (task.description) {
+      const description = createElement(
+        "div",
+        "task-description",
+        task.description
+      );
 
-    const edit = document.createElement("button");
-    edit.className = "edit-btn";
-    edit.textContent = "✎";
+      info.appendChild(description);
+    }
+
+    const durationText = getDuration(
+      task.startTime,
+      task.endTime
+    );
+
+    if (durationText) {
+      info.appendChild(
+        createElement(
+          "div",
+          "task-duration",
+          "مدت فعالیت: " + durationText
+        )
+      );
+    }
+
+    const category = createElement(
+      "span",
+      "category-label",
+      CATEGORIES[task.category] || "سایر"
+    );
+
+    const status = createElement(
+      "div",
+      "task-status",
+      task.done
+        ? "✓ این برنامه انجام شده است"
+        : "○ هنوز انجام نشده"
+    );
+
+    info.append(category, status);
+
+    // Actions
+
+    const actions = createElement("div", "task-actions");
+
+    const edit = createElement("button", "edit-btn", "✎");
+    edit.type = "button";
     edit.title = "ویرایش برنامه";
 
-    edit.addEventListener("click", () => editTask(task.id));
+    edit.addEventListener("click", () => {
+      startEditing(task.id);
+    });
 
-    const remove = document.createElement("button");
-    remove.className = "delete-btn";
-    remove.textContent = "×";
+    const remove = createElement("button", "delete-btn", "×");
+    remove.type = "button";
     remove.title = "حذف برنامه";
 
-    remove.addEventListener("click", () => deleteTask(task.id));
+    remove.addEventListener("click", () => {
+      deleteTask(task.id);
+    });
 
     actions.append(edit, remove);
     item.append(checkbox, info, actions);
     container.appendChild(item);
   });
 }
+
+// Weekly statistics
 
 function getWeekTasks() {
   let result = [];
@@ -314,137 +487,256 @@ function getWeekTasks() {
 
 function updateStats() {
   const current = getWeekTasks();
+
   const total = current.length;
   const completed = current.filter(task => task.done).length;
   const remaining = total - completed;
 
-  const fa = value => new Intl.NumberFormat("fa-IR").format(value);
+  document.getElementById("totalTasks").textContent =
+    faNumber(total);
 
-  document.getElementById("totalTasks").textContent = fa(total);
-  document.getElementById("completedTasks").textContent = fa(completed);
-  document.getElementById("remainingTasks").textContent = fa(remaining);
+  document.getElementById("completedTasks").textContent =
+    faNumber(completed);
+
+  document.getElementById("remainingTasks").textContent =
+    faNumber(remaining);
 
   const percent = total
     ? Math.round((completed / total) * 100)
     : 0;
 
   document.getElementById("progressPercent").textContent =
-    fa(percent) + "٪";
+    faNumber(percent) + "٪";
 
   document.getElementById("progressBar").style.width =
     percent + "%";
 }
 
-function addTask(title, time, category) {
-  if (!isInRange(selectedDate)) {
-    alert("این تاریخ خارج از محدوده برنامه‌ریزی است.");
-    return;
-  }
+// Form and validation
 
-  const key = dateKey(selectedDate);
+function resetForm() {
+  document.getElementById("taskForm").reset();
+  editingId = null;
 
-  if (!tasks[key]) tasks[key] = [];
+  document.getElementById("formHeading").textContent =
+    "برنامه جدید";
 
-  tasks[key].push({
-    id: Date.now().toString() + Math.random().toString(16).slice(2),
-    title,
-    time,
-    category,
-    done: false
+  document.getElementById("submitBtn").textContent =
+    "+ افزودن برنامه";
+
+  document.getElementById("cancelEdit").classList.add("hidden");
+}
+
+function cancelEditing() {
+  resetForm();
+}
+
+function startEditing(id) {
+  const task = getDayTasks(selectedDate).find(
+    item => item.id === id
+  );
+
+  if (!task) return;
+
+  editingId = id;
+
+  document.getElementById("taskTitle").value = task.title;
+  document.getElementById("taskStart").value =
+    task.startTime || "";
+
+  document.getElementById("taskEnd").value =
+    task.endTime || "";
+
+  document.getElementById("taskDescription").value =
+    task.description || "";
+
+  document.getElementById("taskCategory").value =
+    task.category || "other";
+
+  document.getElementById("formHeading").textContent =
+    "ویرایش برنامه";
+
+  document.getElementById("submitBtn").textContent =
+    "ذخیره تغییرات";
+
+  document.getElementById("cancelEdit").classList.remove("hidden");
+
+  document.getElementById("activityFormSection").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
   });
 
-  saveTasks();
-  render();
+  document.getElementById("taskTitle").focus();
 }
+
+function validateForm(startTime, endTime) {
+  if (
+    timeToMinutes(startTime) === null ||
+    timeToMinutes(endTime) === null
+  ) {
+    alert("لطفاً ساعت شروع و پایان را درست وارد کن.");
+    return false;
+  }
+
+  if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
+    alert("ساعت پایان باید بعد از ساعت شروع باشد.");
+    return false;
+  }
+
+  return true;
+}
+
+// Add or edit activity
+
+document.getElementById("taskForm").addEventListener(
+  "submit",
+  event => {
+    event.preventDefault();
+
+    const title = document.getElementById("taskTitle").value.trim();
+    const startTime = document.getElementById("taskStart").value;
+    const endTime = document.getElementById("taskEnd").value;
+
+    const description =
+      document.getElementById("taskDescription").value.trim();
+
+    const category =
+      document.getElementById("taskCategory").value;
+
+    if (!title) {
+      alert("عنوان برنامه را وارد کن.");
+      return;
+    }
+
+    if (!isInRange(selectedDate)) {
+      alert("این تاریخ خارج از محدوده برنامه‌ریزی است.");
+      return;
+    }
+
+    if (!validateForm(startTime, endTime)) return;
+
+    if (!CATEGORIES[category]) {
+      alert("دسته‌بندی معتبر نیست.");
+      return;
+    }
+
+    const key = dateKey(selectedDate);
+
+    if (!tasks[key]) tasks[key] = [];
+
+    if (editingId) {
+      const index = tasks[key].findIndex(
+        task => task.id === editingId
+      );
+
+      if (index !== -1) {
+        tasks[key][index] = {
+          ...tasks[key][index],
+          title,
+          startTime,
+          endTime,
+          description,
+          category
+        };
+      }
+
+    } else {
+      tasks[key].push({
+        id: Date.now().toString() +
+            Math.random().toString(16).slice(2),
+        title,
+        startTime,
+        endTime,
+        description,
+        category,
+        done: false
+      });
+    }
+
+    saveTasks();
+    resetForm();
+    render();
+  }
+);
+
+// Cancel edit
+
+document.getElementById("cancelEdit").addEventListener(
+  "click",
+  cancelEditing
+);
+
+// Update task status
 
 function updateTask(id, changes) {
   const key = dateKey(selectedDate);
 
   tasks[key] = getDayTasks(selectedDate).map(task =>
-    task.id === id ? { ...task, ...changes } : task
+    task.id === id
+      ? { ...task, ...changes }
+      : task
   );
 
   saveTasks();
   render();
 }
 
+// Delete activity
+
 function deleteTask(id) {
+  const accepted = confirm(
+    "آیا مطمئنی که می‌خواهی این برنامه را حذف کنی؟"
+  );
+
+  if (!accepted) return;
+
   const key = dateKey(selectedDate);
 
   tasks[key] = getDayTasks(selectedDate).filter(
     task => task.id !== id
   );
 
+  if (editingId === id) resetForm();
+
   saveTasks();
   render();
 }
 
-function editTask(id) {
-  const task = getDayTasks(selectedDate).find(t => t.id === id);
-  if (!task) return;
+// Week navigation
 
-  const newTitle = prompt("عنوان جدید برنامه:", task.title);
+document.getElementById("prevWeek").addEventListener(
+  "click",
+  () => {
+    const previous = addDays(weekStart, -7);
+    const validDate = getLastValidDate(previous);
 
-  if (newTitle === null) return;
+    if (!validDate) return;
 
-  const title = newTitle.trim();
+    weekStart = previous;
+    selectedDate = validDate;
 
-  if (!title) {
-    alert("عنوان برنامه نمی‌تواند خالی باشد.");
-    return;
+    resetForm();
+    render();
   }
+);
 
-  const newTime = prompt("ساعت جدید (مثلاً 18:30):", task.time);
+document.getElementById("nextWeek").addEventListener(
+  "click",
+  () => {
+    const next = addDays(weekStart, 7);
+    const validDate = getFirstValidDate(next);
 
-  if (newTime === null) return;
+    if (!validDate) return;
 
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(newTime)) {
-    alert("فرمت ساعت صحیح نیست. مثال: 18:30");
-    return;
+    weekStart = next;
+    selectedDate = validDate;
+
+    resetForm();
+    render();
   }
+);
 
-  updateTask(id, {
-    title,
-    time: newTime
-  });
-}
-
-document.getElementById("taskForm").addEventListener("submit", event => {
-  event.preventDefault();
-
-  const title = document.getElementById("taskTitle").value.trim();
-  const time = document.getElementById("taskTime").value;
-  const category = document.getElementById("taskCategory").value;
-
-  if (!title || !time) return;
-
-  addTask(title, time, category);
-  event.target.reset();
-});
-
-document.getElementById("prevWeek").addEventListener("click", () => {
-  const previous = addDays(weekStart, -7);
-
-  if (addDays(previous, 6) < startDate) return;
-
-  weekStart = previous;
-  selectedDate = addDays(weekStart, 6);
-
-  if (selectedDate > endDate) selectedDate = new Date(endDate);
-
-  render();
-});
-
-document.getElementById("nextWeek").addEventListener("click", () => {
-  const next = addDays(weekStart, 7);
-
-  if (next > endDate) return;
-
-  weekStart = next;
-  selectedDate = new Date(weekStart);
-
-  render();
-});
+// Main render
 
 function render() {
   renderHeader();
@@ -452,5 +744,7 @@ function render() {
   renderTasks();
   updateStats();
 }
+
+// Start application
 
 render();
