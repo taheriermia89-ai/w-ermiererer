@@ -1,0 +1,433 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #101510;
+  --surface: #181f19;
+  --surface2: #202a21;
+  --green: #70df91;
+  --green-dark: #163d25;
+  --text: #f0f5f0;
+  --muted: #8d9a8f;
+  --border: #29352b;
+  --danger: #ff7777;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
+  min-height: 100vh;
+}
+
+button, input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app {
+  max-width: 1150px;
+  margin: auto;
+  padding: 35px 30px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 42px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.brand-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--green);
+  color: #102015;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.brand h1 {
+  font-size: 20px;
+  direction: ltr;
+  text-align: right;
+}
+
+.brand p, .today-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.welcome {
+  background: linear-gradient(120deg, #193c26, #18241b);
+  border: 1px solid #31573a;
+  border-radius: 22px;
+  padding: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  color: var(--green);
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+
+.welcome h2 {
+  font-size: 27px;
+  margin: 12px 0 7px;
+}
+
+.welcome p, .section-header p {
+  color: #aab9ac;
+  font-size: 13px;
+}
+
+.welcome-icon {
+  font-size: 65px;
+  color: var(--green);
+  opacity: .8;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 23px;
+  border-radius: 17px;
+}
+
+.stat-card span {
+  color: var(--muted);
+  font-size: 13px;
+  display: block;
+}
+
+.stat-card strong {
+  display: block;
+  color: var(--green);
+  font-size: 30px;
+  margin-top: 8px;
+}
+
+.planner, .add-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 27px;
+  margin-bottom: 22px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.section-header h2 {
+  font-size: 20px;
+  margin: 5px 0;
+}
+
+.week-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.arrow-btn {
+  background: var(--surface2);
+  color: var(--green);
+  border: 1px solid var(--border);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+.arrow-btn:hover {
+  background: var(--green-dark);
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  margin-bottom: 35px;
+}
+
+.day {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 13px;
+  padding: 15px 5px;
+  text-align: center;
+  transition: .2s;
+}
+
+.day span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.day strong {
+  font-size: 17px;
+}
+
+.day.active {
+  background: var(--green-dark);
+  border-color: var(--green);
+}
+
+.day.active span, .day.active strong {
+  color: var(--green);
+}
+
+.day:hover {
+  border-color: var(--green);
+}
+
+.schedule-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 17px;
+  margin-bottom: 15px;
+}
+
+.schedule-header h3 {
+  font-size: 16px;
+}
+
+.schedule-header p {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.task-count {
+  color: var(--green);
+  font-size: 12px;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 15px;
+  margin-bottom: 10px;
+}
+
+.task-item.done .task-name {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.task-check {
+  width: 21px;
+  height: 21px;
+  accent-color: var(--green);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.task-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-name {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.task-time {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+  direction: ltr;
+  text-align: right;
+}
+
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: var(--danger);
+  font-size: 19px;
+  padding: 5px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 35px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.add-section .section-header {
+  margin-bottom: 20px;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 15px;
+  align-items: end;
+}
+
+.form-group label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 9px;
+}
+
+input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  color: var(--text);
+  padding: 13px;
+  outline: none;
+}
+
+input:focus {
+  border-color: var(--green);
+}
+
+input[type="time"] {
+  direction: ltr;
+}
+
+.add-btn {
+  background: var(--green);
+  color: #102015;
+  border: none;
+  border-radius: 11px;
+  padding: 13px 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: .2s;
+}
+
+.add-btn:hover {
+  background: #91efaa;
+  transform: translateY(-2px);
+}
+
+.add-btn span {
+  font-size: 18px;
+  margin-left: 5px;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 20px;
+}
+
+footer span {
+  color: var(--green);
+}
+
+@media (max-width: 700px) {
+  .app {
+    padding: 20px 14px;
+  }
+
+  .welcome {
+    padding: 24px;
+  }
+
+  .welcome h2 {
+    font-size: 20px;
+  }
+
+  .stats {
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 13px;
+  }
+
+  .stat-card span {
+    font-size: 10px;
+  }
+
+  .stat-card strong {
+    font-size: 23px;
+  }
+
+  .planner, .add-section {
+    padding: 17px;
+  }
+
+  .days {
+    gap: 5px;
+  }
+
+  .day {
+    padding: 12px 2px;
+  }
+
+  .day span {
+    font-size: 9px;
+  }
+
+  .day strong {
+    font-size: 13px;
+  }
+
+  form {
+    grid-template-columns: 1fr;
+  }
+
+  .add-btn {
+    width: 100%;
+  }
+
+  .today-label {
+    display: none;
+  }
+}
