@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101510">
+  <title>Green Planner | برنامه‌ریز شخصی</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <div class="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">G</div>
+        <div>
+          <h1>Green Planner</h1>
+          <p>برنامه‌ریز شخصی تو</p>
+        </div>
+      </div>
+      <div class="today-label" id="todayLabel"></div>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div>
+          <span class="eyebrow">PERSONAL DASHBOARD</span>
+          <h2>برنامه‌هات رو مدیریت کن.</h2>
+          <p>هر روز یک قدم به هدفت نزدیک‌تر شو.</p>
+        </div>
+        <div class="welcome-icon">✦</div>
+      </section>
+
+      <section class="stats">
+        <div class="stat-card">
+          <span>کل برنامه‌های این هفته</span>
+          <strong id="totalTasks">۰</strong>
+        </div>
+        <div class="stat-card">
+          <span>انجام‌شده</span>
+          <strong id="completedTasks">۰</strong>
+        </div>
+        <div class="stat-card">
+          <span>باقی‌مانده</span>
+          <strong id="remainingTasks">۰</strong>
+        </div>
+      </section>
+
+      <section class="planner">
+
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">YOUR SCHEDULE</span>
+            <h2>برنامه هفتگی</h2>
+          </div>
+
+          <div class="week-controls">
+            <button id="prevWeek" class="arrow-btn">›</button>
+            <span id="weekLabel"></span>
+            <button id="nextWeek" class="arrow-btn">‹</button>
+          </div>
+        </div>
+
+        <div class="days" id="days"></div>
+
+        <div class="schedule-header">
+          <div>
+            <h3 id="selectedDayTitle">برنامه‌های امروز</h3>
+            <p>فعالیت‌های این روز</p>
+          </div>
+          <span class="task-count" id="dayTaskCount">۰ برنامه</span>
+        </div>
+
+        <div class="task-list" id="taskList"></div>
+
+      </section>
+
+      <section class="add-section">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">NEW ACTIVITY</span>
+            <h2>برنامه جدید</h2>
+            <p>فعالیت بعدی خودت رو اضافه کن.</p>
+          </div>
+        </div>
+
+        <form id="taskForm">
+          <div class="form-group">
+            <label for="taskTitle">عنوان برنامه</label>
+            <input
+              type="text"
+              id="taskTitle"
+              placeholder="مثلاً مطالعه، ورزش، کلاس..."
+              maxlength="100"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="taskTime">ساعت</label>
+            <input type="time" id="taskTime" required>
+          </div>
+
+          <button type="submit" class="add-btn">
+            <span>+</span>
+            افزودن برنامه
+          </button>
+        </form>
+      </section>
+
+    </main>
+
+    <footer>
+      <p>Green Planner <span>•</span> ساخته‌شده برای برنامه‌های بهتر</p>
+    </footer>
+
+  </div>
+
+</body>
+</html>
