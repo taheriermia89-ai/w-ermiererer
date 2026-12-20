@@ -1,0 +1,53 @@
+.login-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 10% 5%, #172b2b 0, transparent 35%), radial-gradient(ellipse at 90% 30%, #201c39 0, transparent 30%), var(--bg);
+}
+.login-card {
+  width: min(100%, 420px);
+  padding: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 20px 70px #0005;
+  animation: fadeUp .5s ease both;
+}
+.login-logo {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  color: #102015;
+  font-size: 30px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+}
+.login-card h1 { font-size: 25px; }
+.login-card p { color: var(--muted); font-size: 13px; line-height: 2; }
+.login-card label { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.login-card input {
+  width: 100%; padding: 14px; color: var(--text); background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 11px; outline: none;
+}
+.login-card input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #64b5ff15; }
+.login-card button {
+  margin-top: 5px; padding: 13px; border: 0; border-radius: 11px;
+  color: #102015; font-weight: 800; background: linear-gradient(120deg, var(--green), #63c8d5);
+}
+.login-card button:disabled { opacity: .6; cursor: wait; }
+.login-message { min-height: 22px; color: var(--danger); font-size: 12px; line-height: 1.8; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.logout-btn { padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+.logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+@media (max-width: 600px) {
+  .login-card { padding: 25px 20px; }
+  .topbar-actions { gap: 5px; }
+  .logout-btn { padding: 8px 10px; font-size: 11px; }
+}
