@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -7,12 +6,25 @@
   <meta name="theme-color" content="#10131b">
   <title>Green Planner 3.0</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="login.css">
   <script src="script.js" defer></script>
 </head>
 <body>
 
-<div class="app">
+<section id="loginScreen" class="login-screen">
+  <form id="loginForm" class="login-card">
+    <div class="login-logo">G</div>
+    <span class="eyebrow">PERSONAL DASHBOARD</span>
+    <h1>خوش برگشتی</h1>
+    <p>برای ورود به برنامه‌ریز شخصی‌ات رمز عبور را وارد کن.</p>
+    <label for="loginPassword">رمز عبور</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="رمز عبور برنامه‌ریز">
+    <button id="loginButton" type="submit">ورود به برنامه‌ریز</button>
+    <div id="loginMessage" class="login-message" role="status"></div>
+  </form>
+</section>
 
+<div class="app hidden" id="app">
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon">G</div>
@@ -21,183 +33,61 @@
         <p>Personal Weekly Planner</p>
       </div>
     </div>
-    <div class="today-badge" id="todayLabel"></div>
+    <div class="topbar-actions">
+      <div class="today-badge" id="todayLabel"></div>
+      <button id="logoutButton" class="logout-btn" type="button">خروج</button>
+    </div>
   </header>
 
   <main>
-
     <section class="welcome">
       <div class="welcome-content">
         <span class="eyebrow">PERSONAL DASHBOARD</span>
         <h2>برنامه‌هات رو مدیریت کن.</h2>
         <p>هر روز یک قدم به هدفت نزدیک‌تر شو.</p>
-        <div class="welcome-tags">
-          <span>✦ تمرکز</span>
-          <span>✦ پیشرفت</span>
-          <span>✦ نظم</span>
-        </div>
+        <div class="welcome-tags"><span>✦ تمرکز</span><span>✦ پیشرفت</span><span>✦ نظم</span></div>
       </div>
       <div class="welcome-decoration">✦</div>
     </section>
 
-    <!-- Statistics -->
-
     <section class="stats">
-      <article class="stat-card green-card">
-        <div class="stat-icon">▦</div>
-        <span>کل برنامه‌های هفته</span>
-        <strong id="totalTasks">۰</strong>
-      </article>
-
-      <article class="stat-card blue-card">
-        <div class="stat-icon">✓</div>
-        <span>برنامه‌های انجام‌شده</span>
-        <strong id="completedTasks">۰</strong>
-      </article>
-
-      <article class="stat-card purple-card">
-        <div class="stat-icon">◷</div>
-        <span>برنامه‌های باقی‌مانده</span>
-        <strong id="remainingTasks">۰</strong>
-      </article>
+      <article class="stat-card green-card"><div class="stat-icon">▦</div><span>کل برنامه‌های هفته</span><strong id="totalTasks">۰</strong></article>
+      <article class="stat-card blue-card"><div class="stat-icon">✓</div><span>برنامه‌های انجام‌شده</span><strong id="completedTasks">۰</strong></article>
+      <article class="stat-card purple-card"><div class="stat-icon">◷</div><span>برنامه‌های باقی‌مانده</span><strong id="remainingTasks">۰</strong></article>
     </section>
-
-    <!-- Weekly Calendar -->
 
     <section class="panel planner">
-
       <div class="section-header">
-        <div>
-          <span class="eyebrow">YOUR SCHEDULE</span>
-          <h2>برنامه هفتگی</h2>
-          <p>برای مشاهده فعالیت‌ها یک روز انتخاب کن.</p>
-        </div>
-
-        <div class="week-controls">
-          <button id="prevWeek" class="arrow-btn" aria-label="هفته قبل">›</button>
-          <span id="weekLabel"></span>
-          <button id="nextWeek" class="arrow-btn" aria-label="هفته بعد">‹</button>
-        </div>
+        <div><span class="eyebrow">YOUR SCHEDULE</span><h2>برنامه هفتگی</h2><p>برای مشاهده فعالیت‌ها یک روز انتخاب کن.</p></div>
+        <div class="week-controls"><button id="prevWeek" class="arrow-btn" aria-label="هفته قبل">›</button><span id="weekLabel"></span><button id="nextWeek" class="arrow-btn" aria-label="هفته بعد">‹</button></div>
       </div>
-
       <div class="days" id="days"></div>
-
-      <div class="schedule-header">
-        <div>
-          <span class="eyebrow">DAILY ACTIVITIES</span>
-          <h3 id="selectedDayTitle">برنامه‌های امروز</h3>
-        </div>
-        <span class="task-count" id="dayTaskCount">۰ برنامه</span>
-      </div>
-
+      <div class="schedule-header"><div><span class="eyebrow">DAILY ACTIVITIES</span><h3 id="selectedDayTitle">برنامه‌های امروز</h3></div><span class="task-count" id="dayTaskCount">۰ برنامه</span></div>
       <div class="task-list" id="taskList"></div>
-
     </section>
-
-    <!-- Weekly Progress -->
 
     <section class="panel progress-section">
-      <div class="section-header">
-        <div>
-          <span class="eyebrow">WEEKLY PROGRESS</span>
-          <h2>پیشرفت این هفته</h2>
-          <p>چقدر از برنامه‌های این هفته رو انجام دادی؟</p>
-        </div>
-        <strong id="progressPercent" class="progress-percent">۰٪</strong>
-      </div>
-
-      <div class="progress-track">
-        <div id="progressBar" class="progress-bar"></div>
-      </div>
-
-      <div class="progress-labels">
-        <span>شروع هفته</span>
-        <span>پایان هفته</span>
-      </div>
+      <div class="section-header"><div><span class="eyebrow">WEEKLY PROGRESS</span><h2>پیشرفت این هفته</h2><p>چقدر از برنامه‌های این هفته رو انجام دادی؟</p></div><strong id="progressPercent" class="progress-percent">۰٪</strong></div>
+      <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+      <div class="progress-labels"><span>شروع هفته</span><span>پایان هفته</span></div>
     </section>
-
-    <!-- Activity Form -->
 
     <section class="panel add-section" id="activityFormSection">
-
-      <div class="section-header">
-        <div>
-          <span class="eyebrow">NEW ACTIVITY</span>
-          <h2 id="formHeading">برنامه جدید</h2>
-          <p>جزئیات فعالیت موردنظرت رو وارد کن.</p>
-        </div>
-        <div class="add-decoration">+</div>
-      </div>
-
+      <div class="section-header"><div><span class="eyebrow">NEW ACTIVITY</span><h2 id="formHeading">برنامه جدید</h2><p>جزئیات فعالیت موردنظرت رو وارد کن.</p></div><div class="add-decoration">+</div></div>
       <form id="taskForm">
-
         <div class="form-grid">
-
-          <div class="form-group full-width">
-            <label for="taskTitle">عنوان برنامه</label>
-            <input
-              type="text"
-              id="taskTitle"
-              placeholder="مثلاً مطالعه، ورزش، کلاس..."
-              maxlength="100"
-              required
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="taskStart">ساعت شروع</label>
-            <input type="time" id="taskStart" required>
-          </div>
-
-          <div class="form-group">
-            <label for="taskEnd">ساعت پایان</label>
-            <input type="time" id="taskEnd" required>
-          </div>
-
-          <div class="form-group full-width">
-            <label for="taskCategory">دسته‌بندی فعالیت</label>
-            <select id="taskCategory">
-              <option value="study">📘 درس و مطالعه</option>
-              <option value="work">💼 کار</option>
-              <option value="sport">🏃 ورزش</option>
-              <option value="fun">🎮 تفریح</option>
-              <option value="other">✦ سایر</option>
-            </select>
-          </div>
-
-          <div class="form-group full-width">
-            <label for="taskDescription">توضیحات برنامه</label>
-            <textarea
-              id="taskDescription"
-              rows="4"
-              maxlength="1000"
-              placeholder="جزئیات فعالیتت رو اینجا بنویس..."
-            ></textarea>
-          </div>
-
+          <div class="form-group full-width"><label for="taskTitle">عنوان برنامه</label><input type="text" id="taskTitle" placeholder="مثلاً مطالعه، ورزش، کلاس..." maxlength="100" required></div>
+          <div class="form-group"><label for="taskStart">ساعت شروع</label><input type="time" id="taskStart" required></div>
+          <div class="form-group"><label for="taskEnd">ساعت پایان</label><input type="time" id="taskEnd" required></div>
+          <div class="form-group full-width"><label for="taskCategory">دسته‌بندی فعالیت</label><select id="taskCategory"><option value="study">📘 درس و مطالعه</option><option value="work">💼 کار</option><option value="sport">🏃 ورزش</option><option value="fun">🎮 تفریح</option><option value="other">✦ سایر</option></select></div>
+          <div class="form-group full-width"><label for="taskDescription">توضیحات برنامه</label><textarea id="taskDescription" rows="4" maxlength="1000" placeholder="جزئیات فعالیتت رو اینجا بنویس..."></textarea></div>
         </div>
-
-        <div class="form-actions">
-          <button type="submit" class="add-btn" id="submitBtn">
-            + افزودن برنامه
-          </button>
-
-          <button type="button" class="cancel-btn hidden" id="cancelEdit">
-            انصراف از ویرایش
-          </button>
-        </div>
-
+        <div class="form-actions"><button type="submit" class="add-btn" id="submitBtn">+ افزودن برنامه</button><button type="button" class="cancel-btn hidden" id="cancelEdit">انصراف از ویرایش</button></div>
       </form>
-
     </section>
 
-    <footer>
-      <p>GREEN PLANNER <span>•</span> PLAN YOUR FUTURE</p>
-      <p id="dateRange"></p>
-    </footer>
-
+    <footer><p>GREEN PLANNER <span>•</span> PLAN YOUR FUTURE</p><p id="dateRange"></p></footer>
   </main>
 </div>
-
 </body>
 </html>
