@@ -1,5 +1,10 @@
+
 import os
-import secrets
+import json
+import time
+import hmac
+import base64
+import hashlib
 from datetime import date
 from typing import Optional
 
@@ -13,12 +18,20 @@ from pydantic import BaseModel, Field
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 API_KEY = os.environ.get("API_KEY")
+PLANNER_PASSWORD = os.environ.get("PLANNER_PASSWORD")
 
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL is not configured")
 
 if not API_KEY:
     raise RuntimeError("API_KEY is not configured")
+
+if not PLANNER_PASSWORD:
+    raise RuntimeError("PLANNER_PASSWORD is not configured")
+
+# API_KEY is used server-side to sign temporary access tokens.
+TOKEN_SECRET = API_KEY.encode("utf-8")
+TOKEN_LIFETIME = 24 * 60 * 60
 
 
 # Application
@@ -31,8 +44,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in origins],
     allow_credentials=False,
-    allow_methods=["GET", "PUT", "OPTIONS"],
-    allow_headers=["Content-Type", "X-API-Key"],
+    allow_methods=["GET", "PUT", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
 
 
@@ -64,17 +77,61 @@ def startup():
     initialize_database()
 
 
-# Security
+# Security: token helpers
 
-def verify_api_key(x_api_key: Optional[str] = Header(default=None)):
-    if not x_api_key or not secrets.compare_digest(x_api_key, API_KEY):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid API key"
+def encode_token(payload: dict) -> str:
+    raw = json.dumps(payload, separators=(",", ":")).encode()
+    encoded = base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+    signature = hmac.new(
+        TOKEN_SECRET,
+        encoded.encode(),
+        hashlib.sha256
+    ).digest()
+
+    signature_encoded = (
+        base64.urlsafe_b64encode(signature)
+        .decode()
+        .rstrip("=")
+    )
+
+    return encoded + "." + signature_encoded
+
+
+def verify_token(token: str) -> bool:
+    try:
+        encoded, signature = token.split(".", 1)
+
+        expected = hmac.new(
+            TOKEN_SECRET,
+            encoded.encode(),
+            hashlib.sha256
+        ).digest()
+
+        padding = "=" * (-len(signature) % 4)
+        supplied = base64.urlsafe_b64decode(signature + padding)
+
+        if not hmac.compare_digest(expected, supplied):
+            return False
+
+        padding = "=" * (-len(encoded) % 4)
+        payload_raw = base64.urlsafe_b64decode(encoded + padding)
+        payload = json.loads(payload_raw)
+
+        return (
+            isinstance(payload.get("exp"), int)
+            and payload["exp"] > int(time.time())
         )
 
+    except Exception:
+        return False
 
-# Data model
+
+# Data models
+
+class LoginRequest(BaseModel):
+    password: str
+
 
 class Task(BaseModel):
     id: str
@@ -84,6 +141,50 @@ class Task(BaseModel):
     description: str = ""
     category: str = "other"
     done: bool = False
+
+
+# Login
+
+@app.post("/api/login")
+def login(data: LoginRequest):
+    if not hmac.compare_digest(data.password, PLANNER_PASSWORD):
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect password"
+        )
+
+    token = encode_token({
+        "exp": int(time.time()) + TOKEN_LIFETIME
+    })
+
+    return {
+        "success": True,
+        "token": token,
+        "expiresIn": TOKEN_LIFETIME
+    }
+
+
+# Authentication
+
+def verify_access(
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None)
+):
+    # Temporary server-to-server compatibility
+    if x_api_key and hmac.compare_digest(x_api_key, API_KEY):
+        return
+
+    # Browser authentication
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization[7:]
+
+        if verify_token(token):
+            return
+
+    raise HTTPException(
+        status_code=401,
+        detail="Unauthorized"
+    )
 
 
 # Health check
@@ -99,7 +200,7 @@ def health():
 def read_tasks(
     start_date: date,
     end_date: date,
-    _: None = Depends(verify_api_key)
+    _: None = Depends(verify_access)
 ):
     if end_date < start_date:
         raise HTTPException(400, "Invalid date range")
@@ -141,7 +242,7 @@ def read_tasks(
 def save_tasks(
     task_date: date,
     tasks: list[Task],
-    _: None = Depends(verify_api_key)
+    _: None = Depends(verify_access)
 ):
     if len(tasks) > 100:
         raise HTTPException(400, "Too many tasks")
